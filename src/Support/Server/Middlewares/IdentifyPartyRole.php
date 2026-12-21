@@ -3,6 +3,7 @@
 namespace Ocpi\Support\Server\Middlewares;
 
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Context;
 use Ocpi\Models\PartyRole;
@@ -30,10 +31,16 @@ class IdentifyPartyRole
             );
         }
 
-        // Retrieve PartyRole.
+        // Retrieve PartyRole. A code is unique only among the peers of the role the request was
+        // authenticated for (set by IdentifyParty), the same peer can be connected to several of ours.
+        /** @var PartyRole|null $authenticatedRole */
+        $authenticatedRole = Context::getHidden('party_role');
         $partyRole = PartyRole::query()
             ->where('country_code', $partyRoleCountryCode)
             ->where('code', $partyRoleCode)
+            ->when(null !== $authenticatedRole, function (Builder $query) use ($authenticatedRole) {
+                $query->where('parent_role_id', $authenticatedRole->id);
+            })
             ->first();
 
         if ($partyRole === null) {

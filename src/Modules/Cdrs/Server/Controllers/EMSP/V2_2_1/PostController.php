@@ -3,8 +3,10 @@
 namespace Ocpi\Modules\Cdrs\Server\Controllers\EMSP\V2_2_1;
 
 use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Context;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Ocpi\Models\PartyRole;
@@ -31,10 +33,16 @@ class PostController extends Controller
 
             $payload = $request->json()->all();
 
+            // A code is unique only among the peers of the role the request was authenticated for.
+            /** @var PartyRole|null $authenticatedRole */
+            $authenticatedRole = Context::getHidden('party_role');
             /** @var PartyRole $partyRole */
             $partyRole = PartyRole::query()->where('code', $payload['party_id'])
                 ->where('country_code', $payload['country_code'])
                 ->where('role', Role::CPO)
+                ->when(null !== $authenticatedRole, function (Builder $query) use ($authenticatedRole) {
+                    $query->where('parent_role_id', $authenticatedRole->id);
+                })
                 ->first();
             $partyRoleId = $partyRole->id;
 

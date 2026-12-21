@@ -33,10 +33,17 @@ readonly class SyncPartyRoleAction
             $isPartyCreated = false;
             $partyCode = new PartyCode($role['party_id'], $role['country_code']);
 
-            $childrenParty = $parentParty->children()->where(
+            // The code is unique per parent, soft deleted parties included, so a party that was
+            // revoked earlier is brought back instead of inserted a second time.
+            $childrenParty = $parentParty->children()->withTrashed()->where(
                 'code',
                 $partyCode->getCodeFormatted()
             )->first();
+            if (null !== $childrenParty && true === $childrenParty->trashed()) {
+                $childrenParty->restore();
+                // A new connection for the host application, same as a party seen for the first time.
+                $isPartyCreated = true;
+            }
             if ($childrenParty === null) {
                 $childrenParty = Party::query()->create(
                     [
