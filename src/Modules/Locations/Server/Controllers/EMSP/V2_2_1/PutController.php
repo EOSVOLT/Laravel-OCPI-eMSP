@@ -20,7 +20,7 @@ class PutController extends Controller
     public function __invoke(
         LocationUpsertRequest $request,
         string $countryCode,
-        string $partyId,
+        string $partyCode,
         string $locationId,
         ?string $evseUid = null,
         ?string $connectorId = null,
@@ -28,7 +28,7 @@ class PutController extends Controller
         try {
             $payload = $request->all();
             $partyRole = PartyRole::find(Context::get('party_role_id'));
-            if ($partyRole->country_code !== $countryCode || $partyRole->code !== $partyId) {
+            if ($partyRole->country_code !== $countryCode || $partyRole->code !== $partyCode) {
                 return $this->ocpiClientErrorResponse(
                     statusCode: OcpiClientErrorCode::UnknownLocation,
                     statusMessage: 'Unknown Location.',
