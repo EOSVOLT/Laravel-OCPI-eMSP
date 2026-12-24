@@ -49,7 +49,7 @@ class GetController extends Controller
         }
 
         if (null !== $evseUid) {
-            $evse = $this->evseSearch($partyId, $locationId, $evseUid);
+            $evse = $this->evseSearch($partyRole->party_id, $locationId, $evseUid);
             if (null !== $evse) {
                 $evseObj = EvseFactory::fromModel($evse);
                 return $this->ocpiSuccessResponse(new EvseResource($evseObj));

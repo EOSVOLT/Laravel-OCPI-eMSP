@@ -488,10 +488,11 @@ trait HandlesLocation
 
     private function evseSearch(int $partyId, string $locationExternalId, string $evseUid): ?LocationEvse
     {
+        // An expired Location is soft deleted, and its EVSEs must still be found: that is how one comes back.
         return LocationEvse::query()
             ->with('connectors')
             ->withWhereHas(
-                'location',
+                'locationWithTrashed',
                 function ($query) use ($partyId, $locationExternalId) {
                     $query->where('party_id', $partyId)
                         ->where('external_id', $locationExternalId);
@@ -634,6 +635,7 @@ trait HandlesLocation
         $payloadConnectorIdList = collect($payloadConnectorList)->pluck('id')->toArray();
         $locationEvse->connectors()->whereNotIn('connector_id', $payloadConnectorIdList)->delete();
 
+        $locationEvse->status = EvseStatus::tryFrom($payload['status'] ?? '') ?? $locationEvse->status;
         $locationEvse->object = $payload;
         $locationEvse->save();
         $locationEvse->refresh();
@@ -796,6 +798,9 @@ trait HandlesLocation
 
     private function evseDelete(LocationEvse $locationEvse, bool $dispatchEvent = true): bool
     {
+        // OCPI never deletes an EVSE: it stays with the status REMOVED, which is what a GET answers.
+        $locationEvse->status = EvseStatus::REMOVED;
+        $locationEvse->save();
         $locationEvse->delete();
         $locationEvse->connectors()->delete();
         if (true === $dispatchEvent) {
@@ -803,8 +808,8 @@ trait HandlesLocation
         }
 
         if (0 === $locationEvse->locationWithTrashed->evses()->count()) {
+            // No valid EVSE left, so the Location is expired. Its publish flag stays the CPO's own.
             $location = $locationEvse->locationWithTrashed;
-            $location->update(['publish' => false]);
             $location->delete();
             if (true === $dispatchEvent) {
                 LocationRemoved::dispatch($locationEvse->location_id);
