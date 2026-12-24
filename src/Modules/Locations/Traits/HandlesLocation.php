@@ -339,7 +339,9 @@ trait HandlesLocation
         $prefix = $isFromEvse ? 'connectors.*.' : '';
         $fromEvseRule = [];
         if (true === $isFromEvse) {
-            $fromEvseRule = [$prefix . 'connectors' => 'required|array|min:1'];
+            // The list itself, not a field of each connector. An EVSE without connectors is not
+            // refused here: evseReplace() takes it as the EVSE being removed.
+            $fromEvseRule = ['connectors' => 'nullable|array'];
         }
         return $fromEvseRule + [
                 // Connector object
