@@ -12,7 +12,7 @@ class LocationUpsertRequest extends BaseFormRequest
     public function rules(): array
     {
         $evseUid = $this->route('evseUid');
-        $connectorId = $this->route('connector_id');
+        $connectorId = $this->route('connectorId');
 
         if (null !== $connectorId) {
             return $this->connectorRules(false);
