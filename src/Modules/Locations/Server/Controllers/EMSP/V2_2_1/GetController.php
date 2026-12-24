@@ -22,13 +22,13 @@ class GetController extends Controller
 
     public function __invoke(
         string $countryCode,
-        string $partyId,
+        string $partyCode,
         string $locationId,
         ?string $evseUid = null,
         ?string $connectorId = null,
     ): JsonResponse {
         $partyRole = PartyRole::find(Context::get('party_role_id'));
-        if ($partyRole->country_code !== $countryCode || $partyRole->code !== $partyId) {
+        if ($partyRole->country_code !== $countryCode || $partyRole->code !== $partyCode) {
             return $this->ocpiClientErrorResponse(
                 statusCode: OcpiClientErrorCode::UnknownLocation,
                 statusMessage: 'Unknown Location.',
